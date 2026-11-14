@@ -61,7 +61,7 @@
 <body>
 <div class="card">
     <h1>🚀 بوابة التفعيل الذكية</h1>
-    <p class="subtitle">لقد تخطيت الرابط بنجاح!<br>اختر مدة التفعيل واضغط تفعيل.</p>
+    <p class="subtitle">تم التحقق من رابطك.<br>الخادم يمنح 7 أيام عند أول تفعيل لهذا الجهاز، و4 أيام عند التجديد.</p>
 
     <div class="token-box">
         رمز التفعيل: <span id="tokenDisplay">...</span>
@@ -69,20 +69,12 @@
     <p class="token-warn">⚠ هذا الرمز صالح ولمرة واحدة فقط</p>
 
     <div class="options-container" id="optionsGroup">
-        <label class="radio-option">
-            <input type="radio" name="duration" value="2" checked>
+        <div class="radio-option" style="cursor:default">
             <div>
-                <div class="radio-label">⚡ تفعيل 48 ساعة</div>
-                <div class="radio-sub">يومان كاملان مجاناً</div>
+                <div class="radio-label">مدة التفعيل يحددها الخادم</div>
+                <div class="radio-sub">7 أيام للجهاز الجديد · 4 أيام للتجديد</div>
             </div>
-        </label>
-        <label class="radio-option">
-            <input type="radio" name="duration" value="7">
-            <div>
-                <div class="radio-label">🌟 تفعيل 7 أيام</div>
-                <div class="radio-sub">أسبوع كامل مجاناً</div>
-            </div>
-        </label>
+        </div>
     </div>
 
     <button id="authBtn" class="btn-activate" onclick="processActivation()">
@@ -130,7 +122,9 @@
             return;
         }
 
-        const days = parseInt(document.querySelector('input[name="duration"]:checked').value);
+        // p_days is kept only for RPC compatibility. Supabase ignores it and
+        // determines 7 days for a new device or 4 days for a previous device.
+        const clientDays = 7;
 
         document.getElementById('authBtn').disabled          = true;
         document.getElementById('authBtn').style.display     = 'none';
@@ -147,18 +141,21 @@
                 'Authorization': 'Bearer ' + ANON_KEY,
                 'Prefer':        'params=single-object' // تضمن إرسال الـ JSON كـ Object مفرّد للدالة
             },
-            body: JSON.stringify({ "p_token": cleanToken, "p_days": days })
+            body: JSON.stringify({ "p_token": cleanToken, "p_days": clientDays })
         })
         .then(res => res.text().then(text => ({ ok: res.ok, text })))
         .then(({ ok, text }) => {
             document.getElementById('spinnerWrap').style.display = 'none';
             const result = text.replace(/"/g, '').trim();
 
-            if (ok && result === 'ok') {
+            if (ok && (result === 'ok|7' || result === 'ok|4')) {
+                const grantedDays = result === 'ok|7' ? 7 : 4;
                 showStatus(
-                    days === 2
-                        ? "✅ تم التفعيل بنجاح!\nأداتك نشطة الآن لمدة 48 ساعة.\nيمكنك العودة للمود الآن 🎮"
-                        : "✅ تم التفعيل بنجاح!\nأداتك نشطة الآن لمدة 7 أيام.\nيمكنك العودة للمود الآن 🎮",
+                    `✅ تم التفعيل بنجاح!\nأداتك نشطة الآن لمدة ${grantedDays} أيام.\nارجع إلى التطبيق؛ سيتحقق من التفعيل تلقائياً.`,
+                    "success");
+            } else if (ok && result === 'already_active') {
+                showStatus(
+                    "✅ هذا الجهاز مفعّل بالفعل.\nارجع إلى التطبيق أو أعد فتحه للتحقق من الجلسة.",
                     "success");
             } else if (result === 'expired') {
                 showStatus("⏰ انتهت صلاحية الرمز (مر عليه وقت طويل)! احصل على رابط جديد من الأداة.", "error");
