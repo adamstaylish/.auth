@@ -61,7 +61,7 @@
 <body>
 <div class="card">
     <h1>🚀 بوابة التفعيل الذكية</h1>
-    <p class="subtitle">تم التحقق من رابطك.<br>الخادم يمنح 7 أيام عند أول تفعيل لهذا الجهاز، و4 أيام عند التجديد.</p>
+    <p class="subtitle">تم التحقق من رابطك.<br>الخادم يمنح 3 أيام من التفعيل لهذا الجهاز، ويمكن تجديدها برابط جديد.</p>
 
     <div class="token-box">
         رمز التفعيل: <span id="tokenDisplay">...</span>
@@ -72,7 +72,7 @@
         <div class="radio-option" style="cursor:default">
             <div>
                 <div class="radio-label">مدة التفعيل يحددها الخادم</div>
-                <div class="radio-sub">7 أيام للجهاز الجديد · 4 أيام للتجديد</div>
+                <div class="radio-sub">3 أيام لكل تفعيل</div>
             </div>
         </div>
     </div>
@@ -122,9 +122,8 @@
             return;
         }
 
-        // p_days is kept only for RPC compatibility. Supabase ignores it and
-        // determines 7 days for a new device or 4 days for a previous device.
-        const clientDays = 7;
+        // p_days is kept only for RPC compatibility. The server grants exactly 3 days.
+        const clientDays = 3;
 
         document.getElementById('authBtn').disabled          = true;
         document.getElementById('authBtn').style.display     = 'none';
@@ -148,8 +147,8 @@
             document.getElementById('spinnerWrap').style.display = 'none';
             const result = text.replace(/"/g, '').trim();
 
-            if (ok && (result === 'ok|7' || result === 'ok|4')) {
-                const grantedDays = result === 'ok|7' ? 7 : 4;
+            if (ok && result === 'ok|3') {
+                const grantedDays = 3;
                 showStatus(
                     `✅ تم التفعيل بنجاح!\nأداتك نشطة الآن لمدة ${grantedDays} أيام.\nارجع إلى التطبيق؛ سيتحقق من التفعيل تلقائياً.`,
                     "success");
